@@ -11,16 +11,16 @@ const C_KM = 299792.458;
 
 // rs: horizon radius in km (2.953 km per solar mass)
 export const HOLES = {
-  earth: { rs: 8.87e-6, temp: 9200, jets: false },
-  cyg: { rs: 62.6, temp: 11000, jets: true },
-  sgr: { rs: 1.27e7, temp: 4600, jets: false },
-  m87: { rs: 1.92e10, temp: 3700, jets: true },
-  ton: { rs: 1.2e11, temp: 6400, jets: false },
+  earth: { rs: 8.87e-6, temp: 9200, jets: false, spin: 0 },
+  cyg: { rs: 62.6, temp: 11000, jets: true, spin: .95 },
+  sgr: { rs: 1.27e7, temp: 4600, jets: false, spin: 0 },
+  m87: { rs: 1.92e10, temp: 3700, jets: true, spin: .9 },
+  ton: { rs: 1.2e11, temp: 6400, jets: false, spin: .6 },
 };
 
 export const kmOf = (hole, r) => HOLES[hole].rs * r;
-// One circular orbit seen from far away, in seconds: 2 pi sqrt(2 r^3) r_s / c
-export const lapSeconds = (hole, r) => 2 * Math.PI * Math.sqrt(2 * r ** 3) * HOLES[hole].rs / C_KM;
+// A span of time given in units of r_s / c, in seconds
+export const seconds = (hole, x) => x * HOLES[hole].rs / C_KM;
 // Difference in pull between the head and feet of a 2 m person, in g
 export const tideG = (hole, r) => 2 * (C_KM * 1000) ** 2 / (r ** 3 * (HOLES[hole].rs * 1000) ** 2) / 9.81;
 // How much faster clocks far away run, compared with someone hovering at r
@@ -30,11 +30,10 @@ export function camera(S, aspect) {
   const ce = Math.cos(S.el), dir = [ce * Math.cos(S.az), Math.sin(S.el), ce * Math.sin(S.az)], pos = dir.map(x => x * S.r);
   const inward = dir.map(x => -x), side = nrm(cross(inward, [0, 1, 0])), c = Math.cos(S.look), s = Math.sin(S.look);
   const F = inward.map((x, i) => x * c + side[i] * s), R = nrm(cross(F, [0, 1, 0])), U = cross(R, F);
-  const a = Math.cos(ROLL), b = Math.sin(ROLL);
-  const wide = S.dive >= 0 ? 1 + .35 * Math.min(S.dive / 10, 1) : 1;
-  const right = R.map((x, i) => x * a + U[i] * b), up = U.map((x, i) => x * a - R[i] * b), tan = .56 * Math.max(1, 1.15 / aspect) * wide;
+  const turn = ROLL + (S.roll || 0), a = Math.cos(turn), b = Math.sin(turn);
+  const right = R.map((x, i) => x * a + U[i] * b), up = U.map((x, i) => x * a - R[i] * b), tan = .56 * Math.max(1, 1.15 / aspect) * S.wide;
   // shiftX, shiftY slide the picture sideways, so an open panel does not cover the hole
-  return { pos, F: F.map((x, i) => x - (right[i] * S.shiftX + up[i] * S.shiftY) * tan), R: right, U: up, tan };
+  return { pos, F: F.map((x, i) => x - (right[i] * S.shiftX + up[i] * S.shiftY) * tan), R: right, U: up, tan, straight: F, inward, side };
 }
 
 // Follow one ray through the same bent space and return where it meets the disk: [radius, angle] or null.

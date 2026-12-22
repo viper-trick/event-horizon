@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Event Horizon: a real-time black hole in your browser</title>
-<meta name="description" content="Orbit a black hole in real time. Every pixel is a ray of light traced through curved space. Take the tour, throw stars into the disk, or dive to the horizon.">
+<meta name="description" content="Orbit a black hole in real time. Every pixel is a ray of light traced through curved space. Fall through the horizon, fly through a wormhole, watch two black holes collide, or see your own photo bent by gravity.">
 <meta name="theme-color" content="#000000">
 <link rel="canonical" href="https://event-horizon.vipertk.com/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -13,7 +13,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="vipertk.com">
 <meta property="og:title" content="Event Horizon">
-<meta property="og:description" content="A real-time black hole in your browser. Orbit it, throw stars into it, or dive in.">
+<meta property="og:description" content="A real-time black hole in your browser. Fall in, fly through a wormhole, or watch two of them collide.">
 <meta property="og:url" content="https://event-horizon.vipertk.com/">
 <meta property="og:image" content="https://event-horizon.vipertk.com/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -43,17 +43,26 @@
       <button id="theme" class="chip icon" type="button" data-l="themeLabel"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
       <button id="aboutBtn" class="chip icon" type="button" data-l="about"><svg viewBox="0 0 24 24"><path d="M9 9.2a3 3 0 1 1 4.4 2.7c-1 .5-1.4 1.1-1.4 2.1"/><path d="M12 17.6v.1"/></svg></button>
     </div>
-    <dl id="hud">
-      <dt data-t="dist">Distance from centre</dt><dd><span id="dist"></span><span id="real"></span></dd>
-      <dt data-t="clock">One hour here, at home</dt><dd id="clock"></dd>
-      <dt class="wide" data-t="tide">Stretch, head to feet</dt><dd class="wide" id="tide"></dd>
-    </dl>
+    <dl id="hud"></dl>
   </div>
 </header>
 
 <div id="say" role="status"></div>
 <div id="load"><i></i><span data-t="loading">Bending light…</span></div>
 <div id="toast" role="status"><span></span><button type="button" hidden></button></div>
+
+<section id="trips" class="panel ui" hidden aria-labelledby="tripsTitle">
+  <div class="head"><h2 id="tripsTitle" data-t="pick">Where to?</h2><button class="chip icon close" type="button" data-l="close" data-close="trips"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="cards">
+    <button type="button" data-go="fall"><img src="/img/j-fall.jpg" width="400" height="250" alt="" loading="lazy"><b data-t="j_fall">Fall in</b><small data-t="js_fall">Through the horizon, down to the centre</small></button>
+    <button type="button" data-go="pair"><img src="/img/j-pair.jpg" width="400" height="250" alt="" loading="lazy"><b data-t="j_pair">Collision</b><small data-t="js_pair">Two black holes become one</small></button>
+    <button type="button" data-go="worm"><img src="/img/j-worm.jpg" width="400" height="250" alt="" loading="lazy"><b data-t="j_worm">Wormhole</b><small data-t="js_worm">Fly through to another sky</small></button>
+    <button type="button" data-go="dive"><img src="/img/j-dive.jpg" width="400" height="250" alt="" loading="lazy"><b data-t="j_dive">The edge</b><small data-t="js_dive">Hover at the horizon while time stops</small></button>
+    <button type="button" data-go="photo"><img src="/img/j-photo.jpg" width="400" height="250" alt="" loading="lazy"><b data-t="j_photo">Your picture</b><small data-t="js_photo">See a photo or yourself bent by gravity</small></button>
+    <button type="button" data-go="tour"><img src="/img/j-tour.jpg" width="400" height="250" alt="" loading="lazy"><b data-t="j_tour">Guided tour</b><small data-t="js_tour">What you are looking at, in nine stops</small></button>
+  </div>
+</section>
+<input id="file" type="file" accept="image/*" hidden>
 
 <aside id="lab" class="panel ui" hidden aria-labelledby="labTitle">
   <div class="head"><h2 id="labTitle" data-t="lab">Lab</h2><button class="chip icon close" type="button" data-l="close" data-close="lab"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -64,6 +73,8 @@
   <h3 data-t="light">Light</h3>
   <label class="range"><span data-t="bend">Light bending</span><output dir="ltr"></output><input id="k" type="range" min="0" max="1" step=".01"></label>
   <p class="help" data-t="bendHelp"></p>
+  <label class="range gpu"><span data-t="spin">Spin</span><output dir="ltr"></output><input id="spin" type="range" min="0" max=".99" step=".01"></label>
+  <p class="help" data-t="spinHelp"></p>
   <label class="switch"><span data-t="dop">Motion boost</span><input id="dop" type="checkbox" role="switch"></label>
   <p class="help" data-t="dopHelp"></p>
   <label class="switch"><span data-t="grid">Sky grid</span><input id="grid" type="checkbox" role="switch"></label>
@@ -87,6 +98,7 @@
   <label class="range"><span data-t="glow">Glow</span><output dir="ltr"></output><input id="glow" type="range" min="0" max="3" step=".05"></label>
   <label class="pick"><span data-t="quality">Sharpness</span>
     <select id="quality"><option value="auto" data-t="q_auto">Automatic</option><option value="low" data-t="q_low">Light</option><option value="high" data-t="q_high">High</option><option value="ultra" data-t="q_ultra">Maximum</option></select></label>
+  <button id="unpic" type="button" data-t="removePic" hidden>Back to the stars</button>
   <button id="reset" type="button" data-t="reset">Reset everything</button>
 </aside>
 
@@ -98,13 +110,13 @@
 </section>
 
 <nav id="bar" class="panel ui">
-  <button id="dive" class="hot" type="button"><svg viewBox="0 0 24 24"><path d="M12 4v13M6.5 12l5.5 5.5 5.5-5.5"/></svg><span></span></button>
-  <button id="tour" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span data-t="tour">Tour</span></button>
+  <button id="tripsBtn" class="hot" type="button" aria-expanded="false" aria-controls="trips"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span></span></button>
   <button id="labBtn" type="button" aria-expanded="false" aria-controls="lab"><svg viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg><span data-t="lab">Lab</span></button>
   <span class="sep"></span>
   <button id="pause" class="icon" type="button" data-l="pause"><svg viewBox="0 0 24 24"><path class="p1" d="M9 6v12M15 6v12"/><path class="p2" d="M8 5.5v13l10-6.500z"/></svg></button>
   <button id="snd" class="icon" type="button" aria-pressed="false" data-l="sound"><svg viewBox="0 0 24 24"><path d="M4 10v4h3.500L12 18V6L7.5 10z"/><path class="on" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="off" d="M16 10l4 4M20 10l-4 4"/></svg></button>
   <button id="photo" class="icon" type="button" data-l="photo"><svg viewBox="0 0 24 24"><path d="M4 8h3.500L9 5.500h6L16.5 8H20v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+  <button id="video" class="icon" type="button" aria-pressed="false" data-l="video"><svg viewBox="0 0 24 24"><rect x="3.5" y="7" width="12" height="10" rx="2"/><path d="M15.5 11l5-3v8l-5-3"/></svg></button>
   <button id="share" class="icon" type="button" data-l="share"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.700l1-1"/></svg></button>
   <button id="full" class="icon" type="button" data-l="full"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
 </nav>
@@ -112,7 +124,7 @@
 <dialog id="about" class="panel" aria-labelledby="aboutTitle">
   <div class="head"><h2 id="aboutTitle" data-t="aboutTitle">About this black hole</h2><form method="dialog"><button class="chip icon close" data-l="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form></div>
   <h3 data-t="aboutReal">What is real</h3>
-  <p data-t="aboutRealText">For every pixel the page follows a ray of light backwards through curved space, using Einstein's equations for a black hole that does not spin.</p>
+  <p data-t="aboutRealText">For every pixel the page follows a ray of light backwards through curved space, using Einstein's equations for still and for spinning black holes, outside the horizon and inside it.</p>
   <h3 data-t="aboutArt">What is artistic</h3>
   <p data-t="aboutArtText">The texture of the gas, the jets, the star field and the overall colours were chosen to look good.</p>
   <h3 class="keysTitle" data-t="aboutKeys">Keys</h3>
@@ -120,10 +132,12 @@
     <dt><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd></dt><dd data-t="k_arrows"></dd>
     <dt><kbd>+</kbd><kbd>-</kbd></dt><dd data-t="k_zoom"></dd>
     <dt><kbd>Space</kbd></dt><dd data-t="k_space"></dd>
+    <dt><kbd>J</kbd></dt><dd data-t="k_j"></dd>
     <dt><kbd>D</kbd></dt><dd data-t="k_d"></dd>
     <dt><kbd>T</kbd></dt><dd data-t="k_t"></dd>
     <dt><kbd>L</kbd></dt><dd data-t="k_l"></dd>
     <dt><kbd>P</kbd></dt><dd data-t="k_p"></dd>
+    <dt><kbd>V</kbd></dt><dd data-t="k_v"></dd>
     <dt><kbd>M</kbd></dt><dd data-t="k_m"></dd>
     <dt><kbd>F</kbd></dt><dd data-t="k_f"></dd>
     <dt><kbd>H</kbd></dt><dd data-t="k_h"></dd>

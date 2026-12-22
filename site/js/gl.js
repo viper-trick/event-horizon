@@ -1,8 +1,10 @@
 // Graphics-card renderer (WebGL2).
-import { VS, SKY, HOLE, DOWN, UP, OUT } from './shaders.js';
+import { VS, SKY, HOLE, KERR, WORM, PAIR, DOWN, UP, OUT } from './shaders.js';
 import { noiseBytes, JITTER } from './noise.js';
 
 const MAX_BODIES = 12, SETTLE = 64;
+// Accuracy of each scene relative to the plain hole: [step factor, steps factor]. Kerr takes far fewer, better steps.
+const SCENES = { hole: [HOLE, 1, 1], kerr: [KERR, 2.5, .42], worm: [WORM, 1.2, .8], pair: [PAIR, 1.5, 1] };
 // size: share of the canvas resolution, step/steps: ray accuracy, dpr: highest screen density used
 export const QUALITY = {
   auto: { size: 0, step: .065, steps: 190, dpr: 1.5 },
@@ -16,7 +18,7 @@ export async function createGL(cv) {
   if (!gl) return null;
   const coarse = matchMedia('(pointer:coarse)').matches;
 
-  let HF, par, P, cube, noise, skyFb, face = 0, SN, RT = [], W = 0, H = 0, scale = .75, ceil = 1, quality = 'auto';
+  let HF, par, P, cube, cube2, pic, noise, skyFb, face = 0, SN, RT = [], W = 0, H = 0, scale = .75, ceil = 1, quality = 'auto', waiting = {}, picSource = null, picTime = -1;
   let jit = 0, settled = 0, lastKey = '', prev = null, fresh = true, lost = false;
   const tri = () => gl.drawArrays(gl.TRIANGLES, 0, 3);
 
@@ -35,9 +37,9 @@ export async function createGL(cv) {
       // Compile in the background where the browser can, so the page stays responsive
       if (par) while (!gl.isContextLost() && gl.getProgramParameter(p, par.COMPLETION_STATUS_KHR) === false) await new Promise(r => setTimeout(r, 16));
       if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(name + ': ' + (gl.getProgramInfoLog(p) || '') + sh.map(h => gl.getShaderInfoLog(h)).join('\n'));
-      const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
-      for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i).name; u[a.replace('[0]', '')] = gl.getUniformLocation(p, a); }
-      out[name] = { p, u };
+      const u = {}, types = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+      for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i), k = a.name.replace('[0]', ''); u[k] = gl.getUniformLocation(p, a.name); types[k] = a.type; }
+      out[name] = { p, u, types };
     }
     return out;
   }
@@ -47,29 +49,67 @@ export async function createGL(cv) {
     HF = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
     par = gl.getExtension('KHR_parallel_shader_compile');
     P = await programs({ sky: SKY, hole: HOLE, down: DOWN, up: UP, out: OUT });
+    cube2 = null; waiting = {};
     gl.bindVertexArray(gl.createVertexArray());
     noise = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, noise);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 256, 256, 0, gl.RED, gl.UNSIGNED_BYTE, noiseBytes());
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     SN = Math.min(coarse ? 1024 : 2048, gl.getParameter(gl.MAX_CUBE_MAP_TEXTURE_SIZE));
-    cube = gl.createTexture(); skyFb = gl.createFramebuffer(); face = 0;
-    gl.bindTexture(gl.TEXTURE_CUBE_MAP, cube);
-    gl.texStorage2D(gl.TEXTURE_CUBE_MAP, Math.log2(SN) + 1 | 0, gl.RGBA8, SN, SN);
-    gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    cube = newSky(SN); skyFb = gl.createFramebuffer(); face = 0;
+    pic = gl.createTexture(); picture(picSource);
     RT = [];
     resize();
   }
 
+  function newSky(n) {
+    const c = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_CUBE_MAP, c);
+    gl.texStorage2D(gl.TEXTURE_CUBE_MAP, Math.log2(n) + 1 | 0, gl.RGBA8, n, n);
+    gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    return c;
+  }
+  function paintFace(c, n, f, alt) {
+    gl.disable(gl.BLEND);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, skyFb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, c, 0);
+    gl.viewport(0, 0, n, n); gl.useProgram(P.sky.p);
+    gl.uniform1i(P.sky.u.uFace, f); gl.uniform1f(P.sky.u.uN, n); gl.uniform1f(P.sky.u.uAlt, alt); tri();
+    if (f === 5) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_CUBE_MAP, c); gl.generateMipmap(gl.TEXTURE_CUBE_MAP); }
+  }
   // One face of the sky per call, so nothing stalls. Returns true while there is more to paint.
   function warmUp() {
-    if (face > 5) return false;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, skyFb);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X + face, cube, 0);
-    gl.viewport(0, 0, SN, SN); gl.useProgram(P.sky.p);
-    gl.uniform1i(P.sky.u.uFace, face); gl.uniform1f(P.sky.u.uN, SN); tri();
-    if (++face === 6) { gl.bindTexture(gl.TEXTURE_CUBE_MAP, cube); gl.generateMipmap(gl.TEXTURE_CUBE_MAP); }
+    if (face > 5 || lost) return false;
+    paintFace(cube, SN, face++, 0);
     return true;
+  }
+  const ready = mode => !!P[mode] && (mode !== 'worm' || !!cube2);
+  // Scenes other than the plain hole are compiled the first time they are needed
+  function prepare(mode) {
+    return waiting[mode] ||= (async () => {
+      const frame = () => new Promise(requestAnimationFrame);
+      if (!P[mode]) Object.assign(P, await programs({ [mode]: SCENES[mode][0] }));
+      if (mode === 'worm') { const n = SN / 2, c = newSky(n); for (let f = 0; f < 6; f++) { await frame(); paintFace(c, n, f, 1); } cube2 = c; }
+    })();
+  }
+
+  // The visitor's own picture or camera, used as the sky. It never leaves the browser.
+  function picture(src) {
+    picSource = src; picTime = -1;
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, pic);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT);
+    if (!src) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255])); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); return; }
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    refreshPicture();
+  }
+  function refreshPicture() {
+    if (!picSource) return;
+    const time = picSource.currentTime ?? 0;
+    if (time === picTime || picSource.readyState < 2) return;
+    picTime = time; lastKey = '';
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, pic);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picSource);
+    gl.generateMipmap(gl.TEXTURE_2D);
   }
 
   function target(w, h) {
@@ -97,21 +137,37 @@ export async function createGL(cv) {
     allocate(Math.max(2, innerWidth * dpr | 0), Math.max(2, innerHeight * dpr | 0), q.size || scale);
   }
 
+  // Hand every uniform of the scene its value, by type
+  function put(prog, values) {
+    for (const k in prog.u) {
+      const v = values[k], at = prog.u[k];
+      if (v === undefined) continue;
+      switch (prog.types[k]) {
+        case gl.FLOAT: gl.uniform1f(at, v); break;
+        case gl.FLOAT_VEC2: gl.uniform2fv(at, v); break;
+        case gl.FLOAT_VEC3: gl.uniform3fv(at, v); break;
+        case gl.FLOAT_VEC4: gl.uniform4fv(at, v); break;
+        default: gl.uniform1i(at, v);
+      }
+    }
+  }
   function scene(V, blend, q) {
-    const u = P.hole.u, [jx, jy] = JITTER[jit = (jit + 1) % JITTER.length];
+    if (!ready(V.mode)) prepare(V.mode);
+    const mode = ready(V.mode) ? V.mode : 'hole', prog = P[mode], [, fs, fn] = SCENES[mode], [jx, jy] = JITTER[jit = (jit + 1) % JITTER.length];
     gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, blend); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, RT[0].f); gl.viewport(0, 0, W, H); gl.useProgram(P.hole.p);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, RT[0].f); gl.viewport(0, 0, W, H); gl.useProgram(prog.p);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_CUBE_MAP, cube);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, noise);
-    gl.uniform1i(u.uSky, 0); gl.uniform1i(u.uNoise, 1);
-    gl.uniform2f(u.uRes, W, H); gl.uniform2f(u.uJit, jx, jy);
-    gl.uniform3fv(u.uCam, V.pos); gl.uniform3fv(u.uF, V.F); gl.uniform3fv(u.uR, V.R); gl.uniform3fv(u.uU, V.U);
-    for (const [k, v] of [['uTan', V.tan], ['uT', V.t], ['uK', V.k], ['uTemp', V.temp], ['uGain', V.gain], ['uH', q.step], ['uDop', V.dop], ['uDisk', V.disk], ['uGrid', V.grid], ['uJet', V.jet]]) gl.uniform1f(u[k], v);
-    gl.uniform1i(u.uSteps, q.steps);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, pic);
+    if (cube2) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_CUBE_MAP, cube2); }
     const n = Math.min(V.bodies.length, MAX_BODIES), a = new Float32Array(MAX_BODIES * 4), b = new Float32Array(MAX_BODIES * 4), sp = new Float32Array(32);
     for (let i = 0; i < n; i++) { a.set(V.bodies[i].slice(0, 4), i * 4); b.set(V.bodies[i].slice(4, 8), i * 4); }
     V.spots.slice(-8).forEach((s, i) => sp.set(s, i * 4));
-    gl.uniform1i(u.uNB, n); gl.uniform4fv(u.uBody, a); gl.uniform4fv(u.uBodyC, b); gl.uniform4fv(u.uSpot, sp);
+    put(prog, {
+      uSky: 0, uNoise: 1, uPic: 2, uSky2: 3, uRes: [W, H], uJit: [jx, jy], uH: q.step * fs, uSteps: Math.round(q.steps * fn * (V.effort || 1)),
+      uCam: V.pos, uF: V.F, uR: V.R, uU: V.U, uTan: V.tan, uT: V.t, uK: V.k, uTemp: V.temp, uGain: V.gain, uDop: V.dop, uDisk: V.disk, uGrid: V.grid, uJet: V.jet,
+      uNB: n, uBody: a, uBodyC: b, uSpot: sp, uPicOn: picSource ? 1 : 0, ...V.more,
+    });
     tri();
     gl.disable(gl.BLEND);
   }
@@ -140,6 +196,7 @@ export async function createGL(cv) {
   // Moving fast keeps less of the old image (no trails); standing still averages up to 64 frames and then rests.
   function draw(V) {
     if (lost) return;
+    refreshPicture();
     const key = JSON.stringify(V);
     let blend;
     if (key === lastKey && !fresh) {
@@ -191,7 +248,7 @@ export async function createGL(cv) {
 
   await setup();
   return {
-    kind: 'gpu', draw, pace, resize, warmUp, photo,
+    kind: 'gpu', draw, pace, resize, warmUp, photo, prepare, picture,
     busy: () => lost,
     setQuality(q) { quality = QUALITY[q] ? q : 'auto'; acc = cnt = 0; resize(); },
     info: () => ({ kind: 'gpu', W, H, cw: cv.width, ch: cv.height, scale, quality, settled }),

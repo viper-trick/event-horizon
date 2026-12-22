@@ -43,7 +43,7 @@ h1{font-size:clamp(40px,5.4vw,68px);line-height:.88}
 #hud dt{color:var(--sky-dim)}
 #hud dd{font-weight:600;text-align:end}
 #hud dd span{white-space:nowrap}
-#real::before{content:" · "}
+#hud dd span+span:not(:empty)::before{content:" · "}
 
 #say{position:fixed;inset-inline:16px;bottom:calc(104px + env(safe-area-inset-bottom));text-align:center;font-size:clamp(30px,5vw,54px);line-height:1.02;color:var(--sky);pointer-events:none;opacity:0;transition:opacity .9s;text-shadow:0 0 18px #000,0 0 4px #000;text-wrap:balance}
 #load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;color:var(--sky-dim);background:#000;transition:opacity 1.2s;pointer-events:none}
@@ -59,7 +59,7 @@ h1{font-size:clamp(40px,5.4vw,68px);line-height:.88}
 #bar{position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);display:flex;gap:6px;align-items:center;padding:7px}
 #bar button{display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
 #bar button:not(.hot):not(:hover):not([aria-expanded=true]):not([aria-pressed=true]){border-color:transparent}
-#bar [aria-expanded=true],#bar [aria-pressed=true]{background:var(--fill);border-color:var(--line)}
+#bar [aria-expanded=true]:not(.hot),#bar [aria-pressed=true]{background:var(--fill);border-color:var(--line)}
 .sep{width:1px;height:26px;background:var(--line);margin:0 4px}
 #pause .p2,body.paused #pause .p1,#snd .on,#snd[aria-pressed=true] .off{display:none}
 body.paused #pause .p2,#snd[aria-pressed=true] .on{display:inline}
@@ -119,8 +119,37 @@ body.idle canvas{cursor:none}
 @media(min-width:761px){body.labbing #top{padding-inline-end:384px}body.labbing #hint{display:none}body.labbing #bar{left:calc(50% - 182px)}[dir=rtl] body.labbing #bar{left:calc(50% + 182px)}}
 body.touring #bar{display:none}
 body.touring #card{bottom:max(16px,env(safe-area-inset-bottom))}
-body.diving #dive svg{transform:rotate(180deg)}
-body.diving #share,body.diving #tour,body.diving #labBtn,body.diving .sep,body.diving #hint,body.touring #hint{display:none}
+body.away #share,body.away #labBtn,body.away .sep,body.away #hint,body.touring #hint{display:none}
+body.away #holeName{visibility:hidden}
+
+/* Journeys play like a film: black bars, one line of numbers on top, captions below */
+body::before,body::after{content:"";position:fixed;inset-inline:0;height:0;background:#000;transition:height 1.1s cubic-bezier(.3,0,.1,1);pointer-events:none;z-index:1}
+#top,#bar,#say{z-index:2}
+#load{z-index:6}
+body::before{top:0}body::after{bottom:0}
+body.cinema::before{height:max(52px,8vh)}
+body.cinema::after{height:max(84px,12vh)}
+body.cinema .name,body.cinema .tools{display:none}
+body.cinema #top{padding:0;height:max(52px,8vh);align-items:center;justify-content:center}
+body.cinema #hud{display:flex;flex-wrap:nowrap;gap:0 10px;background:none;margin:0;padding:0 12px;white-space:nowrap}
+body.cinema #hud dd{margin:0 18px 0 0}
+body.cinema #say{bottom:calc(max(84px,12vh) + 22px)}
+body.cinema #toast{bottom:auto;top:calc(max(52px,8vh) + 14px)}
+body.cinema #bar{bottom:calc((max(84px,12vh) - 58px) / 2);background:none;border-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+body.cinema #tripsBtn{background:none;color:#f6f1ea;border-color:rgba(246,241,234,.35)}
+body.cinema #bar button{color:#f6f1ea}
+
+#trips{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(900px,calc(100% - 24px));max-height:calc(100% - 116px);overflow:auto;padding:14px 18px 18px;z-index:4}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}
+.cards button{display:grid;gap:2px;padding:0 0 12px;text-align:start;line-height:1.25;overflow:hidden;border-radius:12px;background:var(--fill);align-content:start}
+.cards img{width:100%;height:auto;aspect-ratio:16/8.6;object-fit:cover;display:block;margin-bottom:9px;background:#000;transition:transform .5s,filter .3s}
+.cards button:hover img{transform:scale(1.05)}
+.cards b,.cards small{padding:0 13px;position:relative}
+.cards b{font-size:18px}
+.cards small{font-size:14px;font-weight:400;color:var(--dim)}
+.cards :disabled{opacity:.4;cursor:default}
+#unpic{width:100%;margin-top:20px}
+#unpic+#reset{margin-top:10px}
 
 @media(max-width:760px){
   #top{padding:max(12px,env(safe-area-inset-top)) 14px 0}
@@ -128,15 +157,15 @@ body.diving #share,body.diving #tour,body.diving #labBtn,body.diving .sep,body.d
   #hint{font-size:14px;line-height:1.3}
   #hud{grid-template-columns:auto;text-align:end;gap:0;font-size:14px;line-height:1.25}
   #hud dd{margin-bottom:5px;font-size:16px}
-  #hud .wide{display:none}
-  #hud dd span{display:block}
-  #real::before{content:none}
+  body:not(.cinema) #hud .wide{display:none}
+  body:not(.cinema) #hud dd span{display:block}
+  body:not(.cinema) #hud dd span+span:not(:empty)::before{content:none}
   h1{white-space:nowrap}
   .side{gap:8px}
   #bar{gap:2px;padding:6px;width:calc(100% - 16px);max-width:470px;justify-content:space-between}
   #bar button{padding:0 9px;font-size:15px;gap:6px}
   #bar .icon{width:auto;min-width:38px;padding:0;flex:1 1 38px}
-  #bar .sep,#tour svg,#labBtn svg{display:none}
+  #bar .sep,#labBtn svg{display:none}
   #full{display:none!important}
   #lab{top:auto;bottom:0;inset-inline:0;width:auto;height:min(56vh,520px);border-radius:18px 18px 0 0;padding:10px 18px calc(20px + env(safe-area-inset-bottom))}
   #lab .head{position:sticky;top:-10px;background:var(--glass);margin:0 -18px;padding:6px 18px;z-index:1;backdrop-filter:blur(14px)}
@@ -144,9 +173,12 @@ body.diving #share,body.diving #tour,body.diving #labBtn,body.diving .sep,body.d
   #card h2{font-size:32px}
 }
 @media(max-width:480px){.keys{grid-template-columns:auto 1fr}}
-@media(max-width:440px){#dive svg{display:none}}
+@media(max-width:360px){#tripsBtn svg{display:none}}
+@media(max-width:640px){body.cinema #hud{font-size:13px;gap:0 6px}body.cinema #hud dt{display:none}body.cinema #hud dd{font-size:14px;margin:0 7px}.cards{grid-template-columns:repeat(2,1fr);gap:8px}.cards b{font-size:16px;padding:0 10px}.cards small{padding:0 10px;font-size:13px}#trips{padding:10px 12px 14px}}
 @media(hover:none) and (pointer:coarse){.keys,.keysTitle{display:none}}
 @media(max-width:980px){body.labbing #bar{display:none}}
 @media(max-width:350px){#share{display:none!important}}
-@media(max-height:480px) and (min-width:500px){#hint,#hud .wide,body.touring #hud,body.labbing #hud,body.labbing #bar{display:none}h1{font-size:36px}#card{bottom:74px;width:min(720px,calc(100% - 24px));padding:10px 16px}#card h2{font-size:28px}.row{margin-top:8px}#bar{bottom:8px}#lab{height:auto;top:8px;bottom:8px;inset-inline:auto 8px;width:330px;border-radius:16px}}
+@media(max-height:480px) and (min-width:500px){#hint,body:not(.cinema) #hud .wide,body.touring #hud,body.labbing #hud,body.labbing #bar{display:none}h1{font-size:36px}#card{bottom:74px;width:min(720px,calc(100% - 24px));padding:10px 16px}#card h2{font-size:28px}.row{margin-top:8px}#bar{bottom:8px}#lab{height:auto;top:8px;bottom:8px;inset-inline:auto 8px;width:330px;border-radius:16px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation:none!important}}
+@media(max-width:900px){body.cinema #hud dt{display:none}body.cinema #hud dd{margin:0 9px}}
+@media(max-height:480px) and (min-width:500px){#trips{bottom:8px;max-height:calc(100% - 16px);padding:8px 14px 12px}#trips .cards{margin-top:4px}.cards button{padding-bottom:7px}.cards img{aspect-ratio:16/6;margin-bottom:5px}.cards small{display:none}}
