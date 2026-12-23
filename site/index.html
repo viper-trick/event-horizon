@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Event Horizon: a real-time black hole in your browser</title>
-<meta name="description" content="Orbit a black hole in real time. Every pixel is a ray of light traced through curved space. Fall through the horizon, fly through a wormhole, watch two black holes collide, or see your own photo bent by gravity.">
+<meta name="description" content="Orbit a black hole in real time. Every pixel is a ray of light traced through curved space. Fall through the horizon, ride the disk, watch a star torn apart, fly through a wormhole, or see your own photo bent by gravity.">
 <meta name="theme-color" content="#000000">
 <link rel="canonical" href="https://event-horizon.vipertk.com/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -43,63 +43,134 @@
       <button id="theme" class="chip icon" type="button" data-l="themeLabel"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
       <button id="aboutBtn" class="chip icon" type="button" data-l="about"><svg viewBox="0 0 24 24"><path d="M9 9.2a3 3 0 1 1 4.4 2.7c-1 .5-1.4 1.1-1.4 2.1"/><path d="M12 17.6v.1"/></svg></button>
     </div>
-    <dl id="hud"></dl>
+    <div id="read"><dl id="hud"></dl>
+      <div id="gauge"><input id="depth" type="range" min="0" max="1" step=".001" dir="ltr" data-l="gauge"><i class="g0"></i><i class="g1"></i><i class="g2"></i><i class="g3"></i></div>
+      <ul id="legend" hidden></ul></div>
   </div>
 </header>
 
 <div id="say" role="status"></div>
+<div id="track" hidden><input id="seek" type="range" min="0" max="1" step=".001" dir="ltr" data-l="seek"><div id="ticks" dir="ltr"></div></div>
+<div id="tip" aria-hidden="true"></div>
+<div id="intro" hidden><strong data-t="title">Event Horizon</strong><span data-t="introLine"></span></div>
 <div id="load"><i></i><span data-t="loading">Bending light…</span></div>
 <div id="toast" role="status"><span></span><button type="button" hidden></button></div>
 
 <section id="trips" class="panel ui" hidden aria-labelledby="tripsTitle">
   <div class="head"><h2 id="tripsTitle" data-t="pick">Where to?</h2><button class="chip icon close" type="button" data-l="close" data-close="trips"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="more">
+    <button id="playAll" type="button" class="gpu"><svg viewBox="0 0 24 24"><path d="M5 6.500l8 5.500-8 5.500zM13 6.500l7 5.500-7 5.500z"/></svg><span data-t="playAll"></span></button>
+    <button id="sit" type="button" class="gpu"><svg viewBox="0 0 24 24"><rect x="3.500" y="5.500" width="17" height="11" rx="2"/><path d="M8 20h8"/></svg><span data-t="sit"></span></button>
+    <button id="lucky" type="button"><svg viewBox="0 0 24 24"><rect x="4.500" y="4.500" width="15" height="15" rx="3.500"/><path d="M9 9v.1M15 15v.1M12 12v.1"/></svg><span data-t="lucky"></span></button>
+    <button id="quizBtn" type="button"><svg viewBox="0 0 24 24"><path d="M4 12l3.500 3.500L13 9M15 9l5 6M20 9l-5 6"/></svg><span data-t="quiz"></span></button>
+    <button id="bookBtn" type="button"><svg viewBox="0 0 24 24"><path d="M5 5.500c3-1 5-.5 7 1 2-1.500 4-2 7-1v13c-3-1-5-.5-7 1-2-1.500-4-2-7-1zM12 6.500v13"/></svg><span data-t="book"></span></button>
+  </div>
   <div class="cards">
-    <button type="button" data-go="fall"><img src="/img/j-fall.jpg" width="400" height="250" alt="" loading="lazy"><b data-t="j_fall">Fall in</b><small data-t="js_fall">Through the horizon, down to the centre</small></button>
-    <button type="button" data-go="pair"><img src="/img/j-pair.jpg" width="400" height="250" alt="" loading="lazy"><b data-t="j_pair">Collision</b><small data-t="js_pair">Two black holes become one</small></button>
-    <button type="button" data-go="worm"><img src="/img/j-worm.jpg" width="400" height="250" alt="" loading="lazy"><b data-t="j_worm">Wormhole</b><small data-t="js_worm">Fly through to another sky</small></button>
-    <button type="button" data-go="dive"><img src="/img/j-dive.jpg" width="400" height="250" alt="" loading="lazy"><b data-t="j_dive">The edge</b><small data-t="js_dive">Hover at the horizon while time stops</small></button>
-    <button type="button" data-go="photo"><img src="/img/j-photo.jpg" width="400" height="250" alt="" loading="lazy"><b data-t="j_photo">Your picture</b><small data-t="js_photo">See a photo or yourself bent by gravity</small></button>
-    <button type="button" data-go="tour"><img src="/img/j-tour.jpg" width="400" height="250" alt="" loading="lazy"><b data-t="j_tour">Guided tour</b><small data-t="js_tour">What you are looking at, in nine stops</small></button>
+    <button type="button" data-go="fall"><img src="/img/j-fall.jpg" width="480" height="300" alt="" loading="lazy"><b data-t="j_fall"></b><small data-t="js_fall"></small></button>
+    <button type="button" data-go="pair"><img src="/img/j-pair.jpg" width="480" height="300" alt="" loading="lazy"><b data-t="j_pair"></b><small data-t="js_pair"></small></button>
+    <button type="button" data-go="worm"><img src="/img/j-worm.jpg" width="480" height="300" alt="" loading="lazy"><b data-t="j_worm"></b><small data-t="js_worm"></small></button>
+    <button type="button" data-go="ride"><img src="/img/j-ride.jpg" width="480" height="300" alt="" loading="lazy"><b data-t="j_ride"></b><small data-t="js_ride"></small></button>
+    <button type="button" data-go="tear"><img src="/img/j-tear.jpg" width="480" height="300" alt="" loading="lazy"><b data-t="j_tear"></b><small data-t="js_tear"></small></button>
+    <button type="button" data-go="birth"><img src="/img/j-birth.jpg" width="480" height="300" alt="" loading="lazy"><b data-t="j_birth"></b><small data-t="js_birth"></small></button>
+    <button type="button" data-go="ring"><img src="/img/j-ring.jpg" width="480" height="300" alt="" loading="lazy"><b data-t="j_ring"></b><small data-t="js_ring"></small></button>
+    <button type="button" data-go="dive"><img src="/img/j-dive.jpg" width="480" height="300" alt="" loading="lazy"><b data-t="j_dive"></b><small data-t="js_dive"></small></button>
+    <button type="button" data-go="end"><img src="/img/j-end.jpg" width="480" height="300" alt="" loading="lazy"><b data-t="j_end"></b><small data-t="js_end"></small></button>
+    <button type="button" data-go="photo"><img src="/img/j-photo.jpg" width="480" height="300" alt="" loading="lazy"><b data-t="j_photo"></b><small data-t="js_photo"></small></button>
+    <button type="button" data-go="tour"><img src="/img/j-tour.jpg" width="480" height="300" alt="" loading="lazy"><b data-t="j_tour"></b><small data-t="js_tour"></small></button>
   </div>
 </section>
 <input id="file" type="file" accept="image/*" hidden>
 
+<section id="tools" class="panel ui small" hidden aria-labelledby="toolsTitle">
+  <div class="head"><h2 id="toolsTitle" data-t="throwPick"></h2><button class="chip icon close" type="button" data-l="close" data-close="tools"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <fieldset id="tool" class="choice"></fieldset>
+  <p id="toolHelp" class="help"></p>
+</section>
+
+<section id="snaps" class="panel ui small" hidden aria-labelledby="snapsTitle">
+  <div class="head"><h2 id="snapsTitle" data-t="snapPick"></h2><button class="chip icon close" type="button" data-l="close" data-close="snaps"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="shapes">
+    <button type="button" data-snap="photo"><i class="w44"></i><span data-t="n_photo"></span></button>
+    <button type="button" data-snap="phone" class="gpu"><i class="w17"></i><span data-t="n_phone"></span></button>
+    <button type="button" data-snap="square" class="gpu"><i class="w32"></i><span data-t="n_square"></span></button>
+    <button type="button" data-snap="postcard"><i class="paper w42"></i><span data-t="n_postcard"></span></button>
+    <button type="button" data-snap="poster"><i class="paper w28"></i><span data-t="n_poster"></span></button>
+    <button type="button" data-snap="video"><i class="dot"></i><span data-t="n_video"></span></button>
+    <button type="button" data-snap="film" class="gpu"><i class="dot reel"></i><span data-t="n_filmTrip"></span></button>
+  </div>
+</section>
+
 <aside id="lab" class="panel ui" hidden aria-labelledby="labTitle">
   <div class="head"><h2 id="labTitle" data-t="lab">Lab</h2><button class="chip icon close" type="button" data-l="close" data-close="lab"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <fieldset id="holes"><legend data-t="hole">Which black hole?</legend></fieldset>
+  <fieldset id="hole" class="choice"><legend data-t="hole">Which black hole?</legend></fieldset>
   <p id="fact"></p>
   <dl class="facts"><dt data-t="size">Horizon radius</dt><dd id="size"></dd><dt data-t="lap">One lap of the inner disk</dt><dd id="lap"></dd></dl>
-
-  <h3 data-t="light">Light</h3>
-  <label class="range"><span data-t="bend">Light bending</span><output dir="ltr"></output><input id="k" type="range" min="0" max="1" step=".01"></label>
-  <p class="help" data-t="bendHelp"></p>
-  <label class="range gpu"><span data-t="spin">Spin</span><output dir="ltr"></output><input id="spin" type="range" min="0" max=".99" step=".01"></label>
-  <p class="help" data-t="spinHelp"></p>
-  <label class="switch"><span data-t="dop">Motion boost</span><input id="dop" type="checkbox" role="switch"></label>
-  <p class="help" data-t="dopHelp"></p>
-  <label class="switch"><span data-t="grid">Sky grid</span><input id="grid" type="checkbox" role="switch"></label>
-  <p class="help" data-t="gridHelp"></p>
-
-  <h3 data-t="gas">Gas</h3>
-  <label class="switch"><span data-t="disk">Glowing disk</span><input id="disk" type="checkbox" role="switch"></label>
-  <label class="range"><span data-t="heat">Gas temperature</span><output dir="ltr"></output><input id="temp" type="range" min="2600" max="13000" step="100"></label>
-
-  <h3 data-t="space">Around it</h3>
-  <label class="switch gpu"><span data-t="jet">Jets</span><input id="jet" type="checkbox" role="switch"></label>
-  <label class="switch gpu"><span data-t="star">Orbiting star and planet</span><input id="star" type="checkbox" role="switch"></label>
+  <div class="row undo"><button id="undoBtn" type="button" data-t="undo"></button><button id="redoBtn" type="button" data-t="redo"></button><button id="reset" type="button" data-t="reset"></button></div>
   <p class="help" id="gpuNote" data-t="gpuOnly" hidden></p>
-
-  <h3 data-t="time">Time</h3>
-  <label class="range"><span data-t="speed">Speed of time</span><output dir="ltr"></output><input id="speed" type="range" min="0" max="6" step=".1"></label>
-  <label class="switch"><span data-t="orbit">Slow drift around</span><input id="orbit" type="checkbox" role="switch"></label>
-
-  <h3 data-t="picture">Picture</h3>
-  <label class="range"><span data-t="expo">Exposure</span><output dir="ltr"></output><input id="expo" type="range" min=".3" max="2.5" step=".05"></label>
-  <label class="range"><span data-t="glow">Glow</span><output dir="ltr"></output><input id="glow" type="range" min="0" max="3" step=".05"></label>
+  <details class="gpu" open><summary data-t="presets"></summary>
+  <fieldset id="preset" class="choice"></fieldset>
+  </details>
+  <details class="gpu" open><summary data-t="looks"></summary>
+  <fieldset id="look" class="choice"></fieldset>
+  <p class="help" id="lookHelp"></p>
+  <label class="switch"><span data-t="eyes"></span><input id="eyes" type="checkbox" role="switch"></label>
+  <label class="range"><span data-t="flare"></span><output dir="ltr"></output><input id="flare" type="range" min="0" max="3" step="0.05"></label>
+  <label class="range"><span data-t="grain"></span><output dir="ltr"></output><input id="grain" type="range" min="0" max="1" step="0.05"></label>
+  <label class="range"><span data-t="expo"></span><output dir="ltr"></output><input id="expo" type="range" min="0.3" max="2.5" step="0.05"></label>
+  <label class="range"><span data-t="glow"></span><output dir="ltr"></output><input id="glow" type="range" min="0" max="3" step="0.05"></label>
+  </details>
+  <details><summary data-t="light"></summary>
+  <label class="range"><span data-t="bend"></span><output dir="ltr"></output><input id="k" type="range" min="0" max="1" step="0.01"></label>
+  <p class="help" data-t="bendHelp"></p>
+  <button id="grav" type="button" class="wideBtn" data-t="grav"></button>
+  <p class="help" id="gravHelp" data-t="gravHelp"></p>
+  <label class="range gpu"><span data-t="spin"></span><output dir="ltr"></output><input id="spin" type="range" min="0" max="0.99" step="0.01"></label>
+  <p class="help" data-t="spinHelp"></p>
+  <label class="switch"><span data-t="dop"></span><input id="dop" type="checkbox" role="switch"></label>
+  <p class="help" data-t="dopHelp"></p>
+  </details>
+  <details><summary data-t="gas"></summary>
+  <label class="switch"><span data-t="disk"></span><input id="disk" type="checkbox" role="switch"></label>
+  <label class="range"><span data-t="heat"></span><output dir="ltr"></output><input id="temp" type="range" min="2600" max="13000" step="100"></label>
+  <fieldset id="tint" class="choice gpu"><legend data-t="tint"></legend></fieldset>
+  <label class="range gpu"><span data-t="edge"></span><output dir="ltr"></output><input id="edge" type="range" min="6" max="24" step="0.5"></label>
+  <label class="range gpu"><span data-t="wild"></span><output dir="ltr"></output><input id="wild" type="range" min="0.3" max="2.5" step="0.05"></label>
+  <label class="switch"><span data-t="flares"></span><input id="flares" type="checkbox" role="switch"></label>
+  <label class="switch gpu"><span data-t="jet"></span><input id="jet" type="checkbox" role="switch"></label>
+  </details>
+  <details class="gpu"><summary data-t="sky"></summary>
+  <fieldset id="sky" class="choice"></fieldset>
+  <label class="range"><span data-t="stars"></span><output dir="ltr"></output><input id="stars" type="range" min="0" max="3" step="0.05"></label>
+  <label class="switch"><span data-t="star"></span><input id="star" type="checkbox" role="switch"></label>
+  <label class="switch"><span data-t="comets"></span><input id="comets" type="checkbox" role="switch"></label>
+  </details>
+  <details><summary data-t="helpers"></summary>
+  <label class="switch gpu"><span data-t="guide"></span><input id="guide" type="checkbox" role="switch"></label>
+  <p class="help" data-t="guideHelp"></p>
+  <label class="switch gpu"><span data-t="beside"></span><input id="beside" type="checkbox" role="switch"></label>
+  <label class="switch"><span data-t="grid"></span><input id="grid" type="checkbox" role="switch"></label>
+  <p class="help" data-t="gridHelp"></p>
+  <label class="switch"><span data-t="probeOn"></span><input id="reader" type="checkbox" role="switch"></label>
+  </details>
+  <details><summary data-t="camera2"></summary>
+  <label class="range"><span data-t="lens"></span><output dir="ltr"></output><input id="lens" type="range" min="0.35" max="1.8" step="0.01"></label>
+  <label class="switch"><span data-t="orbit"></span><input id="orbit" type="checkbox" role="switch"></label>
+  <button id="tilt" type="button" class="wideBtn" data-t="tilt" hidden></button>
+  </details>
+  <details><summary data-t="time"></summary>
+  <label class="range"><span data-t="speed"></span><output dir="ltr"></output><input id="speed" type="range" min="-6" max="6" step="0.1"></label>
+  </details>
+  <details><summary data-t="views"></summary>
+  <div id="views"></div>
+  <button id="keep" type="button" class="wideBtn" data-t="keep"></button>
+  </details>
+  <details><summary data-t="picture"></summary>
   <label class="pick"><span data-t="quality">Sharpness</span>
     <select id="quality"><option value="auto" data-t="q_auto">Automatic</option><option value="low" data-t="q_low">Light</option><option value="high" data-t="q_high">High</option><option value="ultra" data-t="q_ultra">Maximum</option></select></label>
-  <button id="unpic" type="button" data-t="removePic" hidden>Back to the stars</button>
-  <button id="reset" type="button" data-t="reset">Reset everything</button>
+  <label class="switch"><span data-t="saver"></span><input id="saver" type="checkbox" role="switch"></label>
+  <label class="range"><span data-t="volume"></span><output dir="ltr"></output><input id="volume" type="range" min="0" max="1" step=".05"></label>
+  </details>
+  <button id="unpic" type="button" class="wideBtn" data-t="removePic" hidden>Back to the stars</button>
 </aside>
 
 <section id="card" class="panel ui" hidden tabindex="-1" aria-live="polite" aria-labelledby="cardTitle">
@@ -112,11 +183,11 @@
 <nav id="bar" class="panel ui">
   <button id="tripsBtn" class="hot" type="button" aria-expanded="false" aria-controls="trips"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span></span></button>
   <button id="labBtn" type="button" aria-expanded="false" aria-controls="lab"><svg viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg><span data-t="lab">Lab</span></button>
+  <button id="toolsBtn" type="button" aria-expanded="false" aria-controls="tools"><svg viewBox="0 0 24 24"><path d="M14.500 4.500l1.500 3.500 3.500 1.500-3.500 1.500-1.500 3.500-1.500-3.500L9.500 9.500 13 8zM10 14l-5.500 5.500M7 12.500l-3 3M11.500 17l-3 3"/></svg><span data-t="throw"></span></button>
   <span class="sep"></span>
   <button id="pause" class="icon" type="button" data-l="pause"><svg viewBox="0 0 24 24"><path class="p1" d="M9 6v12M15 6v12"/><path class="p2" d="M8 5.5v13l10-6.500z"/></svg></button>
   <button id="snd" class="icon" type="button" aria-pressed="false" data-l="sound"><svg viewBox="0 0 24 24"><path d="M4 10v4h3.500L12 18V6L7.5 10z"/><path class="on" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="off" d="M16 10l4 4M20 10l-4 4"/></svg></button>
-  <button id="photo" class="icon" type="button" data-l="photo"><svg viewBox="0 0 24 24"><path d="M4 8h3.500L9 5.500h6L16.5 8H20v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
-  <button id="video" class="icon" type="button" aria-pressed="false" data-l="video"><svg viewBox="0 0 24 24"><rect x="3.5" y="7" width="12" height="10" rx="2"/><path d="M15.5 11l5-3v8l-5-3"/></svg></button>
+  <button id="snapsBtn" class="icon" type="button" aria-expanded="false" aria-controls="snaps" data-l="snaps"><svg viewBox="0 0 24 24"><path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.500"/></svg></button>
   <button id="share" class="icon" type="button" data-l="share"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.700l1-1"/></svg></button>
   <button id="full" class="icon" type="button" data-l="full"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
 </nav>
@@ -141,8 +212,30 @@
     <dt><kbd>M</kbd></dt><dd data-t="k_m"></dd>
     <dt><kbd>F</kbd></dt><dd data-t="k_f"></dd>
     <dt><kbd>H</kbd></dt><dd data-t="k_h"></dd>
+    <dt><kbd>K</kbd></dt><dd data-t="k_k"></dd>
+    <dt><kbd>X</kbd></dt><dd data-t="k_x"></dd>
+    <dt><kbd>G</kbd></dt><dd data-t="k_g"></dd>
+    <dt><kbd>R</kbd></dt><dd data-t="k_r"></dd>
+    <dt><kbd>I</kbd></dt><dd data-t="k_i"></dd>
+    <dt><kbd>B</kbd></dt><dd data-t="k_b"></dd>
+    <dt><kbd>1</kbd>–<kbd>8</kbd></dt><dd data-t="k_num"></dd>
+    <dt><kbd>Q</kbd><kbd>E</kbd></dt><dd data-t="k_roll"></dd>
+    <dt><kbd>Shift</kbd><kbd>←</kbd></dt><dd data-t="k_look"></dd>
+    <dt><kbd>C</kbd></dt><dd data-t="k_c"></dd>
+    <dt><kbd>.</kbd></dt><dd data-t="k_step"></dd>
+    <dt><kbd>Ctrl</kbd><kbd>Z</kbd></dt><dd data-t="k_undo"></dd>
   </dl>
   <p class="help"><span data-t="aboutData">No tracking, no cookies.</span> <a href="https://vipertk.com" data-t="more">More at vipertk.com</a></p>
+</dialog>
+<dialog id="book" class="panel" aria-labelledby="bookTitle">
+  <div class="head"><h2 id="bookTitle" data-t="book"></h2><form method="dialog"><button class="chip icon close" data-l="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form></div>
+  <p id="bookLine"></p>
+  <ul id="finds"></ul>
+</dialog>
+<dialog id="shot" class="panel" aria-labelledby="shotTitle">
+  <div class="head"><h2 id="shotTitle" data-t="shotTitle"></h2><form method="dialog"><button class="chip icon close" data-l="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form></div>
+  <img id="shotImg" alt="">
+  <div class="row"><button id="shotSave" class="hot" type="button" data-t="save"></button><button id="shotShare" type="button" data-t="send"></button></div>
 </dialog>
 <noscript><p class="nojs">This page draws a live black hole and needs JavaScript. · הדף מצייר חור שחור חי וצריך JavaScript.</p></noscript>
 </body>

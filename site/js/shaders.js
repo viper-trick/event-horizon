@@ -3,8 +3,10 @@
 export const VS = `#version 300 es
 void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
 
-// Star field, painted once into a cube map
-export const SKY = `#version 300 es
+// Star field, painted once into a cube map. One program per kind (0 Milky Way, 1 nebula, 2 galaxies, 3 star cluster, 4 almost empty):
+// a single program that chooses while running made Intel graphics hang.
+export const SKY = kind => `#version 300 es
+#define KIND ${kind}
 precision highp float;precision highp int;
 uniform int uFace;uniform float uN,uAlt;out vec4 o;
 uvec3 h3(ivec3 q){uvec3 v=uvec3(q+4096)*1664525u+1013904223u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;v^=v>>16u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;return v;}
@@ -18,6 +20,16 @@ vec3 stars(vec3 d,float S,float keep,float px){vec3 p=d*S,c=vec3(0);ivec3 b=ivec
   float a=length(s/l-d)/px;float m=pow(e.y,7.)*5.+.12;
   c+=m*exp(-a*a*1.4)*mix(vec3(1.,.72,.48),vec3(.62,.78,1.),smoothstep(.15,.85,e.z));}
  return c;}
+#if KIND==2
+// Distant galaxies: tilted, softly wound smudges, one per cell at most
+vec3 galaxies(vec3 d,float S,float keep,float size){vec3 p=d*S,c=vec3(0);ivec3 b=ivec3(floor(p-.5));
+ for(int k=0;k<8;k++){ivec3 q=b+ivec3(k&1,(k>>1)&1,k>>2);vec3 r=hf(q+331),e=hf(q+1777),g=hf(q+4211);vec3 s=vec3(q)+r;float l=length(s);
+  if(abs(l-S)>.5||e.x>keep)continue;vec3 n=s/l,v=n-d,a=normalize(cross(n,e-.5)),w=cross(n,a);float z=size*(.35+e.y*e.y*1.3);
+  vec2 x=vec2(dot(v,a),dot(v,w)/(.22+.75*g.x))/z;float rr=length(x);if(rr>4.)continue;
+  float arm=.5+.5*cos(2.*atan(x.y,x.x)+5.5*log(rr+.12)*(g.z>.5?1.:-1.)),disk=exp(-rr*1.9)*mix(1.,arm*1.7,g.y*smoothstep(.15,.6,rr));
+  c+=(mix(vec3(.5,.62,1.),vec3(1.,.78,.52),g.y)*disk*.42+vec3(1.,.86,.66)*exp(-rr*rr*16.)*.9)*(.3+e.z);}
+ return c;}
+#endif
 void main(){vec2 u=gl_FragCoord.xy/uN*2.-1.;vec3 d;
  if(uFace==0)d=vec3(1,-u.y,-u.x);else if(uFace==1)d=vec3(-1,-u.y,u.x);else if(uFace==2)d=vec3(u.x,1,u.y);
  else if(uFace==3)d=vec3(u.x,-1,-u.y);else if(uFace==4)d=vec3(u.x,-u.y,1);else d=vec3(-u.x,-u.y,-1);
@@ -27,18 +39,29 @@ void main(){vec2 u=gl_FragCoord.xy/uN*2.-1.;vec3 d;
  vec3 c=band*band*mix(vec3(.022,.021,.03),vec3(.095,.07,.056),n)*(1.-.88*dust);
  c+=pow(max(fbm(d*2.3+11.)-.46,0.),1.6)*mix(vec3(.26,.055,.11),vec3(.05,.42,.34),uAlt)*exp(-y*y*mix(5.,1.5,uAlt));
  c+=pow(max(fbm(d*2.-5.)-.48,0.),1.6)*mix(vec3(.05,.17,.26),vec3(.5,.2,.42),uAlt);
- d=e0*mix(1.,-1.,uAlt);c+=stars(d,26.,.32,px*1.25)*1.5+stars(d,70.,.22+.5*band,px)*.7+stars(d,150.,.25+.7*band,px*.9)*.35;
+ d=e0*mix(1.,-1.,uAlt);
+
+#if KIND==2
+ c=c*.18+galaxies(d,6.,.45,.042)+galaxies(d,13.,.8,.02)*.8+galaxies(d,29.,.85,.0085)*.7+stars(d,26.,.12,px*1.2);
+#elif KIND==3
+ float k=exp(-pow(acos(clamp(dot(d,normalize(vec3(-.86,.12,-.5))),-1.,1.)),2.)*2.2);c=c*.25+vec3(.05,.035,.02)*k*k+stars(d,26.,.6,px*1.5)*1.7+stars(d,60.,.4+.6*k,px*1.1)*(.6+1.5*k)+stars(d,150.,.3+.7*k,px)*(.35+1.2*k);
+#elif KIND==4
+ c=stars(d,26.,.16,px*1.4)*2.6+stars(d,70.,.1,px*1.1)*1.4;
+#else
+ c+=stars(d,26.,.32,px*1.25)*1.5+stars(d,70.,.22+.5*band,px)*.7+stars(d,150.,.25+.7*band,px*.9)*.35;
+#endif
  o=vec4(sqrt(clamp(c/4.,0.,1.)),1);}`;
 
 // Shared by every scene: colour of glowing gas, noise, and the look of a disk.
-// uBody: centre and radius. uBodyC: colour and kind (0 planet, 1 star, 2 glowing gas without a surface).
+// uBody: centre and radius. uBodyC: colour and kind (0 planet, 1 star, 2 glowing gas without a surface, 3 a large cloud of it).
 const COMMON = `#version 300 es
 precision highp float;precision highp int;precision highp samplerCube;
-#define MAXB 12
-uniform vec2 uRes,uJit;uniform vec3 uCam,uF,uR,uU;uniform float uTan,uT,uK,uTemp,uGain,uH,uDop,uDisk,uGrid,uJet,uRI,uPicOn,uPicAsp;
+#define MAXB 28
+#define RO uRO
+uniform vec2 uRes,uJit;uniform vec3 uCam,uF,uR,uU;uniform float uTan,uT,uK,uTemp,uGain,uH,uDop,uDisk,uGrid,uJet,uRI,uPicOn,uPicAsp,uRO,uWild,uGuide,uStars;uniform vec4 uTint;uniform vec3 uMark;
 uniform int uSteps,uNB;uniform vec4 uBody[MAXB],uBodyC[MAXB],uSpot[8];uniform vec3 uPicF,uPicR,uPicU;
 uniform samplerCube uSky;uniform sampler2D uNoise,uPic;out vec4 o;
-const float RO=13.5,PI=3.14159265;
+const float PI=3.14159265;
 vec3 planck(float T){vec3 l=vec3(.62,.54,.455);vec3 b=1./(l*l*l*l*l*(exp(min(14388./(l*T),60.))-1.));return b/max(b.x,max(b.y,b.z));}
 float nz(vec2 p){return textureLod(uNoise,p,0.).x;}
 float streak(float r,float a){float u=a/6.2831853;return nz(vec2(u*2.,r*.11))*.42+nz(vec2(u*4.+.3,r*.31))*.28+nz(vec2(u*9.,r*.83))*.17+nz(vec2(u*20.,r*2.1))*.09+nz(vec2(u*31.+.6,r*4.7))*.04;}
@@ -46,17 +69,25 @@ float streak(float r,float a){float u=a/6.2831853;return nz(vec2(u*2.,r*.11))*.4
 vec4 gas(float r,float a,float w,float g,float ri){
  float P=70.,t1=mod(uT,P),t2=mod(uT+P*.5,P),k=abs(t1/P*2.-1.);
  float n=mix(streak(r,a-w*(t1-35.)),streak(r+3.7,a-w*(t2-35.)),k);
- n=smoothstep(.28,.74,n);
+ n=smoothstep(.51-.23/uWild,.51+.23/uWild,n);
  // Heat by radius, peaking just outside the inner edge at 1. Reaching closer in also keeps the outer gas glowing.
  float x=ri/r,m=6.*mix(.42,1.,min(ri/3.,1.)),fl=pow(x,m*.5)*max(1.-sqrt(x),0.)*(m+1.)*pow((m+1.)/m,m);
  float T=uTemp*pow(fl+1e-4,.25)*g;
  float edge=smoothstep(ri,ri*1.117,r)*(1.-smoothstep(RO*.55,RO,r+n*2.-1.));
  float br=pow(fl,.62)*g*g*g*(.06+1.75*n*n);
- vec3 c=planck(max(T,900.))*br*1.25;
+ vec3 c=planck(max(T,900.))*br*1.25;c=mix(c,dot(c,vec3(.35,.45,.2))*1.2*uTint.rgb*mix(vec3(1),c/max(max(c.r,max(c.g,c.b)),1e-5),.35),uTint.a);
  for(int i=0;i<8;i++){vec4 s=uSpot[i];float age=uT-s.z;if(s.x<.1||age<0.)continue;
   float rb=r+age*.012,d=a-w*age-s.y;d=mod(d+PI,2.*PI)-PI;
-  float A=(rb-s.x)/.55,B=s.x*d/.75;c+=planck(uTemp*2.2*g)*g*g*g*exp(-A*A-B*B)*7.*exp(-age/38.)*smoothstep(ri,ri*1.1,r);}
+  // s.w: what landed here, 10 * kind + size (kind 1 blue giant, 2 ice)
+  float kd=floor(s.w*.1),sz=max(s.w-10.*kd,.2);
+  float A=(rb-s.x)/(.55*sz),B=s.x*d/(.75*sz);vec3 hc=kd<.5?planck(uTemp*2.2*g):kd<1.5?vec3(.35,.6,1.6):vec3(.3,1.25,1.05);
+  c+=hc*g*g*g*exp(-A*A-B*B)*7.*exp(-age/38.)*smoothstep(ri,ri*1.1,r);}
+ // A ring on the gas where the visitor points
+ if(uMark.z>0.){float d=mod(a-uMark.y+PI,2.*PI)-PI,q=length(vec2(r-uMark.x,uMark.x*d));c+=vec3(.5,1.1,1.5)*uMark.z*smoothstep(.09,.0,abs(q-.42))*1.6;}
  return vec4(c*edge*uDisk,edge*clamp(.35+.75*n,0.,.96)*min(uDisk*1.5,1.));}
+// Thin circles in the plane of the disk: the light ring, the last stable orbit, and one line every 5 radii
+vec3 guides(float r){float w=.018*(1.+r*.25);
+ return uGuide*(vec3(.25,.75,1.6)*smoothstep(w,0.,abs(r-1.5*uK))+vec3(1.7,.6,.15)*smoothstep(w*1.4,0.,abs(r-uRI))+vec3(.5)*smoothstep(w,0.,abs(mod(r+2.5,5.)-2.5))*step(4.,r)*step(r,30.5))*1.6;}
 vec3 surface(int j,vec3 h,vec3 dir){
  vec3 N=(h-uBody[j].xyz)/uBody[j].w,c=uBodyC[j].rgb;
  if(uBodyC[j].w>.5){float mu=max(-dot(N,dir),0.);float gr=nz(N.xy*.7+uT*.0007)*.5+nz(N.zy*1.9)*.5;return c*(.4+.6*mu)*(.7+.6*gr);}
@@ -70,7 +101,7 @@ vec3 heavens(vec3 v,float E){
  if(uPicOn>0.){vec2 u=vec2(atan(dot(v,uPicR),dot(v,uPicF)),asin(clamp(dot(v,uPicU),-1.,1.)))/vec2(uPicAsp,1.)*.86;
   k=textureGrad(uPic,vec2(.5+u.x,.5-u.y),vec2(.0008,0),vec2(0,.0008)).rgb;k=k*k*1.15;k/=max(1.35-k,.3);
  }else{k=texture(uSky,v).rgb;k=k*k*4.;}
- vec3 c=k*min(1./(E*E*E),300.)*mix(vec3(1),vec3(.8,.92,1.25),clamp(1./E-1.,0.,1.))*(1.-.6*uGrid);
+ k*=uStars;vec3 c=k*min(1./(E*E*E),300.)*mix(vec3(1),vec3(.8,.92,1.25),clamp(1./E-1.,0.,1.))*(1.-.6*uGrid);
  if(uGrid>0.){float la=asin(clamp(v.y,-1.,1.))*3.8197186,lo=atan(v.z,v.x)*3.8197186,cl=sqrt(max(1.-v.y*v.y,1e-3));
   float ln=max(gline(la,.035),gline(lo,.035/cl)*step(.2,cl));c+=uGrid*ln*(v.y>0.?vec3(.1,.55,.75):vec3(.8,.32,.08))*.8;}
  return c;}
@@ -81,6 +112,7 @@ float meet(vec3 p,vec3 sg,inout vec3 col,float tr,out int bi){
  for(int j=0;j<MAXB;j++){if(j>=uNB)break;
   vec3 m=p-uBody[j].xyz;float R=uBody[j].w,b=dot(m,sg),c=dot(m,m),kind=uBodyC[j].w;
   if(kind<1.5){float D=b*b-A*(c-R*R);if(D>0.&&c>R*R){float t=(-b-sqrt(D))/A;if(t>=0.&&t<=1.&&t<tb){tb=t;bi=j;}}}
+  if(kind>2.5){vec3 z=m+sg*.5;col+=tr*uBodyC[j].rgb*exp(-dot(z,z)/(R*R))*sqrt(A)/(R*1.7725);continue;}
   if(kind>.5){float t=-b/A;if(t>=0.&&t<1.){float d2=max(c-b*b/A,0.)/(R*R);
    col+=tr*uBodyC[j].rgb*(kind>1.5?exp(-d2):(d2>1.?.16*exp(-(sqrt(d2)-1.)*2.6):0.));}}}
  return tb;}
@@ -104,7 +136,7 @@ export const HOLE = COMMON + `void main(){
   float dt=uH*r/length(v);v+=a*dt*.5;vec3 q=p+v*dt;float rq=length(q);a=-h2*q/(rq*rq*rq*rq*rq);v+=a*dt*.5;
   vec3 sg=q-p;int bi;float tb=meet(p,sg,col,tr,bi);
   if(uJet>0.)jets(p,sg,dth,col,tr);
-  if(p.y*q.y<0.&&uDisk>0.){float t=p.y/(p.y-q.y);if(t<tb){vec3 c=mix(p,q,t);float rc=length(c);
+  if(p.y*q.y<0.&&uDisk+uGuide>0.){float t=p.y/(p.y-q.y);if(t<tb){vec3 c=mix(p,q,t);float rc=length(c);if(uGuide>0.)col+=tr*guides(rc);
    if(rc>uRI&&rc<RO){float w=sqrt(.5/(rc*rc*rc)),g=sqrt(max(1.-1.5*uK/rc,.02))/mix(1.,max(1.-w*L.y/E,.08),uDop)/E;
     vec4 k=gas(rc,atan(c.z,c.x),w,g,uRI);col+=tr*k.rgb;tr*=1.-k.a;if(tr<.02)break;}}}
   if(tb<1.5){col+=tr*surface(bi,p+sg*tb,normalize(sg));tr=0.;break;}
@@ -141,9 +173,9 @@ void main(){
   vec3 q=p+(v+2.*v2+2.*v3+v4)*h/6.;k+=(dk+2.*k2+2.*k3+k4_)*h/6.;
   vec3 sg=q-p,vo=v;int bi;float tb=meet(p,sg,col,tr,bi);
   if(uJet>0.)jets(p,sg,dth,col,tr);
-  if(p.y*q.y<0.&&uDisk>0.){float t=p.y/(p.y-q.y);if(t<tb){
+  if(p.y*q.y<0.&&uDisk+uGuide>0.){float t=p.y/(p.y-q.y);if(t<tb){
    // curved step: correct the straight chord with the direction at its start
-   vec3 c=p+sg*t+(vo*h-sg)*t*(1.-t);float rc=sqrt(max(dot(c.xz,c.xz)-uA*uA,.01));
+   vec3 c=p+sg*t+(vo*h-sg)*t*(1.-t);float rc=sqrt(max(dot(c.xz,c.xz)-uA*uA,.01));if(uGuide>0.)col+=tr*guides(rc);
    if(rc>uRI&&rc<RO){float M=.5,w=sqrt(M)/(pow(rc,1.5)+uA*sqrt(M)),f=uK/rc,AA=rc*rc+uA*uA;
     vec3 xi=vec3(-c.z,0,c.x);float lx=-uA*dot(c.xz,c.xz)/AA,ut=1./sqrt(max(1.-w*w*dot(xi,xi)-f*(1.+w*lx)*(1.+w*lx),.004));
     float g=1./max((E-uDop*w*dot(xi,k))*ut,.03);
@@ -233,9 +265,32 @@ export const UP = `#version 300 es
 precision highp float;uniform sampler2D uA;uniform vec2 uPx,uS;out vec4 o;
 void main(){vec2 u=gl_FragCoord.xy*uPx;vec4 c=vec4(0);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)c+=texture(uA,u+vec2(x,y)*uS)*float((2-abs(x))*(2-abs(y)));o=c/16.;}`;
 
+// Last step: glow, lens, and the way of seeing. uLook: 0 natural, 1 telescope, 2 infrared, 3 X-ray, 4 dots, 5 silver film, 6 contours
 export const OUT = `#version 300 es
-precision highp float;uniform sampler2D uA,uGlow;uniform vec2 uRes;uniform float uFade,uBloom;out vec4 o;
-void main(){vec2 u=gl_FragCoord.xy/uRes;vec3 c=texture(uA,u).rgb+texture(uGlow,u).rgb*uBloom;
- c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);vec2 q=u-.5;c*=1.-dot(q,q)*.55;
- c=pow(clamp(c,0.,1.),vec3(1./2.2))*uFade;
+precision highp float;uniform sampler2D uA,uGlow,uBlur;uniform vec2 uRes;uniform float uFade,uBloom,uFlare,uGrain,uClock;uniform int uLook;out vec4 o;
+float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+vec3 ramp(float x,vec3 a,vec3 b,vec3 c,vec3 d){x=clamp(x,0.,1.)*3.;return x<1.?mix(a,b,x):x<2.?mix(b,c,x-1.):mix(c,d,x-2.);}
+vec3 aces(vec3 c){return c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);}
+vec3 picture(vec2 u){vec2 q=u-.5;vec3 c;
+ if(uFlare>0.){vec2 e=q*dot(q,q)*.022*uFlare*min(uFlare*1.2,1.);c=vec3(texture(uA,u-e).r,texture(uA,u).g,texture(uA,u+e).b);}else c=texture(uA,u).rgb;
+ c+=texture(uGlow,u).rgb*uBloom;
+ if(uFlare>0.){vec3 s=vec3(0);for(int i=-14;i<=14;i++){if(i==0)continue;float x=float(i)*.022;s+=max(texture(uBlur,u+vec2(x,0)).rgb*.25-.9,0.)*exp(-abs(float(i))*.2);}c+=s*vec3(.28,.5,1.)*.16*uFlare*smoothstep(0.,1.1,uFlare);
+  vec3 g=max(texture(uBlur,.5-q*1.6).rgb*.25-1.1,0.);c+=g*vec3(.5,.25,.7)*.12*uFlare*smoothstep(.8,.2,length(q));}
+ return c;}
+void main(){vec2 u=gl_FragCoord.xy/uRes,q=u-.5;vec3 c;
+ if(uLook==1){vec3 b=vec3(0);for(int i=0;i<12;i++){float a=float(i)*2.4,r=sqrt(float(i)+.5)*.0085;b+=texture(uBlur,u+vec2(cos(a)*uRes.y/uRes.x,sin(a))*r).rgb;}
+  float l=dot(b/12.,vec3(.3,.5,.2))*.2;l=l/(l+.55);c=ramp(l*1.25,vec3(.015,.0,.0),vec3(.5,.07,.0),vec3(1.,.52,.08),vec3(1.,.95,.72));}
+ else{c=aces(picture(u));float l=pow(clamp(dot(c,vec3(.3,.55,.15)),0.,1.),.4545);
+  if(uLook==2)c=l<.62?ramp(l/.62,vec3(.02,.0,.09),vec3(.33,.02,.5),vec3(.85,.12,.38),vec3(1.,.45,.12)):mix(vec3(1.,.45,.12),vec3(1.,.98,.75),(l-.62)/.38);
+  else if(uLook==3)c=ramp(l*l*1.15,vec3(.0,.004,.02),vec3(.02,.14,.5),vec3(.25,.72,1.),vec3(1.));
+  else if(uLook==4){float n=uRes.y/3.6/max(uRes.y/900.,1.);vec2 g=gl_FragCoord.xy*n/uRes.y,id=floor(g);float d=0.;
+   for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 k=id+vec2(x,y),p=k+.5+(vec2(h1(k),h1(k+57.))-.5)*.75;vec3 z=aces(texture(uA,p/n*uRes.y/uRes).rgb);
+    float v=pow(clamp(dot(z,vec3(.3,.55,.15)),0.,1.),.62);d=max(d,step(h1(k+13.),v*1.3-.07)*smoothstep(.52,.3,length(g-p)));}
+   c=mix(vec3(.02),vec3(.95,.94,.9),d);}
+  else if(uLook==5){l=smoothstep(.02,.98,l);c=mix(vec3(.012,.012,.016),vec3(1.,.985,.95),l*l*(1.6-.6*l));}
+  else if(uLook==6){vec3 z=aces(texture(uGlow,u).rgb*.2);l=pow(clamp(dot(z,vec3(.3,.55,.15)),0.,1.),.4545);float e=l*12.,w=fwidth(e)*1.1+.02,k=1.-smoothstep(0.,w,abs(fract(e+.5)-.5));vec2 g=abs(fract(gl_FragCoord.xy/uRes.y*14.)-.5);
+   float gl=smoothstep(.485,.5,max(g.x,g.y))*.10;c=vec3(.012,.05,.13)+vec3(.02,.09,.2)*floor(e)/11.*2.+(vec3(.35,.8,1.)*k*smoothstep(.04,.12,l)+gl)*.9;}
+  else c=pow(clamp(c,0.,1.),vec3(1./2.2));}
+ c*=1.-dot(q,q)*(uLook==5?.9:.4);c*=uFade;
+ if(uGrain>0.)c+=(h1(gl_FragCoord.xy+fract(uClock)*917.)-.5)*uGrain*.16*(.35+c)*(1.-.5*c);
  float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));o=vec4(c+(n-.5)/255.,1);}`;

@@ -19,13 +19,17 @@ function shape(p, a, k) {
 }
 
 // The observer's four axes (forward, right, up and time) as vectors with lowered index [x, y, z, t].
-// fall: 0 hovers in place, 1 falls freely as if dropped from far away.
-export function frame(C, look, spin, k, fall) {
+// fall: 0 hovers in place, 1 falls freely as if dropped from far away. turn: 0 hovers, 1 circles with the gas.
+export function frame(C, look, spin, k, fall, turn = 0) {
   const { f, l } = shape(C.pos, spin * M, k);
   const lower = v => { const s = f * (v[0] * l[0] + v[1] * l[1] + v[2] * l[2] + v[3]); return [v[0] + s * l[0], v[1] + s * l[1], v[2] + s * l[2], -v[3] + s]; };
   const inner = (v, w) => { const q = lower(v); return q[0] * w[0] + q[1] * w[1] + q[2] * w[2] + q[3] * w[3]; };
   let u;
-  if (fall > 0) {
+  if (turn > 0) {
+    const R = Math.hypot(...C.pos), w = turn * Math.sqrt(M) / (R ** 1.5 + spin * M * Math.sqrt(M)), x = [-C.pos[2] * w, 0, C.pos[0] * w, 1], s = x[0] * l[0] + x[2] * l[2] + 1;
+    const T = 1 / Math.sqrt(Math.max(1 - x[0] * x[0] - x[2] * x[2] - f * s * s, 1e-3));
+    u = x.map(q => q * T);
+  } else if (fall > 0) {
     const E2 = 1 - f * (1 - fall * fall), ur = fall * Math.sqrt(f), n = nrm(C.pos);
     u = [...n.map(x => -x * ur), (E2 * (1 + f) + f * f) / (Math.sqrt(Math.max(E2, 0)) + f * ur)];
   } else u = [0, 0, 0, 1 / Math.sqrt(Math.max(1 - f, 1e-4))];
