@@ -38,4 +38,5 @@ To change text edit `i18n.js`; to add a black hole add a line to `HOLES` and its
 The gas texture, jets, stars and colours are artistic; the light paths, redshift, Doppler shift and clocks are computed
 (see the note on two holes above).
 
+Code: MIT, see `LICENSE`.
 Fonts: Assistant and Karantina, SIL Open Font License (`site/fonts/OFL-*.txt`).
