@@ -1,0 +1,6 @@
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#0b0f16;color:#e6ebf2;font:17px/1.65 system-ui,"Segoe UI",Roboto,"Noto Sans Hebrew",sans-serif}
+header,main,footer{max-width:42rem;margin:0 auto;padding:1rem 1.2rem}
+header{display:flex;justify-content:space-between;gap:1rem}
+a{color:#8ab8ff}h1{font-size:2rem;line-height:1.2;margin:.5rem 0 1rem}h2{font-size:1.2rem;margin:2rem 0 .4rem}
+li{margin:.3rem 0}footer{display:flex;flex-wrap:wrap;gap:1rem;color:#8b97a8;font-size:.9rem;border-top:1px solid #243042;margin-top:2rem}

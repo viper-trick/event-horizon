@@ -1,2 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://event-horizon.vipertk.com/</loc></url></urlset>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://event-horizon.vipertk.com/</loc></url>  <url><loc>https://event-horizon.vipertk.com/about/</loc></url>
+  <url><loc>https://event-horizon.vipertk.com/he/about/</loc></url>
+  <url><loc>https://event-horizon.vipertk.com/privacy/</loc></url>
+  <url><loc>https://event-horizon.vipertk.com/he/privacy/</loc></url>
+  <url><loc>https://event-horizon.vipertk.com/terms/</loc></url>
+  <url><loc>https://event-horizon.vipertk.com/he/terms/</loc></url>
+</urlset>
