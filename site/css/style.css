@@ -297,3 +297,7 @@ body:has(#trips:not([hidden]),#tools:not([hidden]),#snaps:not([hidden]),#card:no
 body.cinema #c{outline:none}
 #toast button{white-space:nowrap}
 @media(max-width:640px){#toast{width:max-content;max-width:calc(100% - 20px)}}
+
+/* Contact bubble (contact.vipertk.com): out of the way of films and open panels, above the bar on phones. */
+body.cinema vt-contact,body:has(.panel:not([hidden])) vt-contact{--vt-contact-bubble:none}
+@media(max-width:760px){vt-contact{--vt-contact-bottom:150px}}
