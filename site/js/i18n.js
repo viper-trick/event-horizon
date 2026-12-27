@@ -70,7 +70,7 @@ export const TEXT = {
     aboutTitle: 'About this black hole', aboutReal: 'What is real',
     aboutRealText: 'For every pixel the page follows a ray of light backwards through curved space, using Einstein\'s equations, for still and for spinning black holes, outside the horizon and inside it. The shadow, the arch, the rings, the colour shifts and the clocks all come out of that calculation. Nothing is a video.',
     aboutArt: 'What is artistic', aboutArtText: 'The texture of the gas, the jets, the star field and the overall colours were chosen to look good. The gas around real holes is often so hot that it shines mostly in X-rays. The spins of the holes are estimates, the light around two colliding holes is an approximation, and the explosion in the birth journey is painted, not computed.',
-    aboutKeys: 'Keys', aboutData: 'No tracking, no cookies. Your language and settings stay in this browser.', more: 'More at vipertk.com',
+    aboutKeys: 'Keys', aboutData: 'No ads. Visits are counted anonymously. Your settings stay in this browser.', more: 'More at vipertk.com',
     k_arrows: 'Orbit', k_zoom: 'Closer, farther', k_space: 'Pause time', k_j: 'Journeys', k_d: 'Fall in', k_t: 'Tour', k_v: 'Video', k_l: 'Lab', k_p: 'Photo', k_m: 'Sound', k_f: 'Full screen', k_h: 'Hide the controls',
     // Second edition
     j_ride: 'Ride the disk', js_ride: 'Circle the hole together with the gas', j_ring: 'Ring of light', js_ring: 'Where light itself runs in circles', j_birth: 'Birth', js_birth: 'A giant star dies and leaves a hole', j_tear: 'A star torn apart', js_tear: 'It comes too close and becomes a thread', j_end: 'The end of time', js_end: 'The last star goes out. Then this does too',
@@ -184,7 +184,7 @@ export const TEXT = {
     aboutTitle: 'על החור השחור הזה', aboutReal: 'מה אמיתי',
     aboutRealText: 'לכל פיקסל הדף עוקב אחרי קרן אור לאחור דרך חלל עקום, לפי המשוואות של איינשטיין, לחור עומד ולחור מסתובב, מחוץ לאופק וגם בתוכו. הצל, הקשת, הטבעות, שינויי הצבע והשעונים יוצאים כולם מהחישוב הזה. שום דבר כאן הוא לא סרטון.',
     aboutArt: 'מה אמנותי', aboutArtText: 'מרקם הגז, הסילונים, הכוכבים והצבעים נבחרו כדי שיהיה יפה. הגז סביב חורים אמיתיים חם לפעמים כל כך שהוא זוהר בעיקר בקרני רנטגן. הסיבוב של החורים הוא הערכה, האור סביב שני חורים מתנגשים מחושב בקירוב, והפיצוץ במסע הלידה מצויר ולא מחושב.',
-    aboutKeys: 'מקשים', aboutData: 'בלי מעקב ובלי עוגיות. השפה וההגדרות נשארות בדפדפן הזה.', more: 'עוד ב-vipertk.com',
+    aboutKeys: 'מקשים', aboutData: 'בלי פרסומות. הביקורים נספרים בלי לזהות אתכם. ההגדרות נשארות בדפדפן הזה.', more: 'עוד ב-vipertk.com',
     k_arrows: 'סיבוב', k_zoom: 'קרוב, רחוק', k_space: 'עצירת הזמן', k_j: 'מסעות', k_d: 'נפילה פנימה', k_t: 'סיור', k_v: 'סרטון', k_l: 'מעבדה', k_p: 'תמונה', k_m: 'סאונד', k_f: 'מסך מלא', k_h: 'הסתרת הפקדים',
     // Second edition
     j_ride: 'רכיבה על הדיסק', js_ride: 'מקיפים את החור יחד עם הגז', j_ring: 'טבעת האור', js_ring: 'המקום שבו אור נע במעגל', j_birth: 'לידה', js_birth: 'כוכב ענק מת ומשאיר חור', j_tear: 'כוכב נקרע', js_tear: 'הוא מתקרב מדי ונמתח לחוט', j_end: 'סוף הזמן', js_end: 'הכוכב האחרון כבה, ואז גם החור',

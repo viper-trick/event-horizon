@@ -4,7 +4,7 @@ A real-time black hole in the browser. Orbit it, throw stars, clocks and light a
 watch a star torn apart, fly through a wormhole, or see your own photo bent by gravity.
 Live: https://event-horizon.vipertk.com · what the second edition added: [CHANGES.md](CHANGES.md)
 
-Static HTML/CSS/JS served by nginx, no build step, no trackers, no external requests.
+Static HTML/CSS/JS served by nginx, no build step, no third-party trackers; the only outside script is the site's own contact bubble, which also counts visits.
 
 **Container port: 8080.**
 
